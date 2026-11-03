@@ -1,0 +1,54 @@
+name: ai-marketing-workshop
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./server
+    restart: unless-stopped
+    # 密钥只放在 server/.env（已被 .gitignore 忽略），运行时注入
+    env_file: ./server/.env
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      # 容器之间用服务名访问，不能写 localhost；会覆盖 .env 中的同名变量
+      MONGO_URI: mongodb://mongo:27017/aimarketing
+    volumes:
+      - uploads-data:/app/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build: ./client
+    restart: unless-stopped
+    ports:
+      # 只有前端对外暴露；后端与数据库不发布端口
+      - '8080:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
+  uploads-data:

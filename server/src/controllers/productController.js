@@ -1,5 +1,6 @@
-// 商品控制器：创建商品（含多图路径入库）与分页查询商品列表
+// 商品控制器：创建商品（含多图路径入库）、分页查询与 AI 视觉分析
 import Product from '../models/Product.js'
+import { analyzeProduct } from '../services/visionService.js'
 
 // POST /api/products：multipart/form-data，字段 name/audience/category + 多张 images
 export async function createProduct(req, res, next) {
@@ -27,6 +28,22 @@ export async function listProducts(req, res, next) {
       Product.countDocuments(),
     ])
     res.json({ code: 0, message: 'ok', data: { list, total, page, size } })
+  } catch (e) {
+    next(e)
+  }
+}
+
+// POST /api/products/:id/analyze：调用多模态模型识别外观、卖点与场景，并回写商品
+export async function analyze(req, res, next) {
+  try {
+    // findById 遇到非法 id 会抛 CastError，这里统一按“商品不存在”处理
+    const product = await Product.findById(req.params.id).catch(() => null)
+    if (!product) return res.status(404).json({ code: 4004, message: '商品不存在' })
+
+    const result = await analyzeProduct(product)
+    product.aiAnalysis = { ...result, analyzedAt: new Date() }
+    await product.save()
+    res.json({ code: 0, message: 'ok', data: product.aiAnalysis })
   } catch (e) {
     next(e)
   }

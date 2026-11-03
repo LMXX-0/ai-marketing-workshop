@@ -12,6 +12,7 @@ const assetSchema = new mongoose.Schema(
     imageUrl: String, // 场景图路径
     prompt: String, // 生图提示词
     taskId: String, // 生图异步任务 ID
+    warnings: [String], // 输出层合规检测命中的敏感词
     status: { type: String, enum: ['pending', 'done', 'failed'], default: 'done' }, // 生图任务状态
   },
   { timestamps: true } // 自动维护 createdAt / updatedAt

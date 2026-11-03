@@ -7,18 +7,30 @@ import routes from './routes/index.js'
 import { UPLOAD_DIR } from './middlewares/upload.js'
 
 const app = express()
+app.disable('x-powered-by')
 
-// 跨域配置：CORS_ORIGIN 支持用逗号配置多个来源，未配置时允许所有来源
-app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') || '*' }))
-// 请求体解析：JSON 上限 2MB（后续商品信息与图片路径），同时兼容表单格式
+// 跨域配置：CORS_ORIGIN 支持用逗号配置多个来源；未配置或配置为 * 时允许所有来源
+// 必须放在 /uploads 静态目录之前，否则浏览器端 ZIP 打包取图会跨域失败
+const configuredOrigins = process.env.CORS_ORIGIN?.trim()
+const corsOrigin =
+  !configuredOrigins || configuredOrigins === '*'
+    ? '*'
+    : configuredOrigins.split(',').map((item) => item.trim()).filter(Boolean)
+app.use(cors({ origin: corsOrigin }))
+// 请求体解析：JSON 上限 2MB（商品信息与文案请求体都很小）
 app.use(express.json({ limit: '2mb' }))
 app.use(express.urlencoded({ extended: true }))
 
 // 上传目录对外只读访问，前端通过 /uploads/文件名 加载图片
-app.use('/uploads', express.static(UPLOAD_DIR))
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }))
 
 // 所有业务接口统一挂载在 /api 前缀下
 app.use('/api', routes)
+
+// 未匹配到任何路由：返回统一结构，避免默认 HTML 404 页面
+app.use((req, res) => {
+  res.status(404).json({ code: 4004, message: '接口不存在' })
+})
 
 // 统一错误处理：必须放在所有路由之后，按 { code, message } 结构返回
 app.use((err, req, res, next) => {
@@ -31,7 +43,13 @@ app.use((err, req, res, next) => {
     }
     return res.status(400).json({ code: 4001, message: map[err.code] || err.message })
   }
-  console.error('[error]', err)
+  // 请求体不是合法 JSON 时，body-parser 会抛出语法错误
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ code: 4001, message: '请求体不是合法的 JSON' })
+  }
+
+  // 4xx 属于业务校验失败，不打印堆栈；5xx 才需要记录服务端异常
+  if (!err.status || err.status >= 500) console.error('[error]', err)
   res.status(err.status || 500).json({
     code: err.code || 5001,
     message: err.message || '服务器内部错误',

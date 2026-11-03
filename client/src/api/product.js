@@ -6,3 +6,6 @@ export const createProduct = (formData) => http.post('/api/products', formData)
 
 // 分页查询商品列表
 export const fetchProducts = (params) => http.get('/api/products', { params })
+
+// 触发 AI 视觉分析（识图耗时较长，走统一 60s 超时）
+export const analyzeProduct = (id) => http.post(`/api/products/${id}/analyze`)

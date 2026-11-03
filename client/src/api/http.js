@@ -4,7 +4,7 @@ import axios from 'axios'
 const http = axios.create({
   // 开发环境指向本地后端；生产环境留空，由 Nginx 同域反向代理 /api
   baseURL: import.meta.env.VITE_API_BASE ?? '',
-  timeout: 60000, // 60 秒超时，兼容 AI 生成等耗时接口
+  timeout: 120000, // 120 秒超时，兼容识图、生图提示词扩写等耗时接口
 })
 
 // 响应拦截器：统一解包 { code, message, data }，code 不为 0 视为业务失败
