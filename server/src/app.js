@@ -9,6 +9,19 @@ import { UPLOAD_DIR } from './middlewares/upload.js'
 const app = express()
 app.disable('x-powered-by')
 
+// AI 配置启动自检：只提示模型/变量是否匹配，不打印任何 Key 值
+const visionModel = process.env.VISION_MODEL || 'qwen-vl-max'
+if (/deepseek|qwen-plus|qwen-turbo|^qwen-max$/i.test(visionModel)) {
+  console.warn(
+    `[warn] VISION_MODEL=${visionModel} 可能是纯文本模型，识图需要多模态模型（如 qwen-vl-max）`
+  )
+}
+if (!process.env.DASHSCOPE_API_KEY && !process.env.IMAGE_API_KEY) {
+  console.warn(
+    '[warn] 未显式配置 DASHSCOPE_API_KEY / IMAGE_API_KEY，识图与生图将回退到 LLM_API_KEY；请确认该 Key 属于百炼'
+  )
+}
+
 // 跨域配置：CORS_ORIGIN 支持用逗号配置多个来源；未配置或配置为 * 时允许所有来源
 // 必须放在 /uploads 静态目录之前，否则浏览器端 ZIP 打包取图会跨域失败
 const configuredOrigins = process.env.CORS_ORIGIN?.trim()
