@@ -217,7 +217,7 @@ mock 返回的是固定示例内容，只能用于验证接口、流式、轮询
 | `DASHSCOPE_API_KEY` | 是（AI 功能） | 阿里云百炼 API Key，识图 / 文案 / 提示词扩写 / 生图共用 |
 | `LLM_API_KEY` | 否 | 兼容早期项目的 Key 变量名；未设置 `DASHSCOPE_API_KEY` 时使用 |
 | `LLM_BASE_URL` | 否 | OpenAI 兼容接口地址，默认百炼兼容模式 |
-| `VISION_MODEL` | 否 | 多模态识图模型，默认 `qwen-vl-max` |
+| `VISION_MODEL` | 否 | 多模态识图模型，默认 `qwen-vl-max`；模型名与可用性以百炼控制台为准（本机实测 `qwen3-vl-plus` 可用） |
 | `TEXT_MODEL` | 否 | 文本模型，默认 `qwen-plus` |
 | `IMAGE_MODEL` | 否 | 文生图模型，默认 `wanx2.1-t2i-turbo` |
 | `IMAGE_API_BASE` | 否 | 万相异步任务 API 根地址，默认 `https://dashscope.aliyuncs.com/api/v1` |
@@ -314,6 +314,23 @@ mock 返回的是固定示例内容，只能用于验证接口、流式、轮询
 - **上传 413**：Nginx 的 `client_max_body_size` 默认 1MB；本项目已设为 30m（5 张 × 5MB 上限 + 余量）。
 - **局域网 HTTP 下复制按钮失效**：`navigator.clipboard` 只在 HTTPS / localhost 可用；代码已降级为 `execCommand('copy')`，仍失败时可打开详情手动复制。
 
+## 验收结果（2026-12-15）
+
+真实阿里云百炼调用 + Docker 三容器部署，全链路实测通过：
+
+| 环节 | 实测结果 |
+| --- | --- |
+| 识图 | `qwen3-vl-plus` 返回 5 个外观元素、3 个卖点、3 条场景建议 |
+| 文案（SSE） | `qwen-plus`，Amazon 英文 1807 字符；经 Nginx 首块 2.7s / 总 12.1s、93 个 delta（未被缓冲） |
+| 生图 | `wanx2.1-t2i-turbo` 异步任务，12s 出图并下载到 `uploads/generated/` |
+| ZIP 营销包 | 导出 `商品名-营销包.zip`，含 `images/` 2 张、`copy/` 2 条、`README.txt` |
+| Token 看板 | 12 次真实调用 / 5,586 Tokens / 成功率 75.0% / 平均耗时 4,423 ms |
+| Docker | frontend(8080) + backend(health) + mongo(health) 三容器 Up，restart 后数据不丢 |
+
+> 失败处理也已实测：把 `IMAGE_MODEL` 改错后接口返回 `HTTP 502 {code:5002}`，页面立刻回到可重试状态，不会无限转圈。
+
+---
+
 ## 文档索引
 
 | 路径 | 内容 |
@@ -321,8 +338,20 @@ mock 返回的是固定示例内容，只能用于验证接口、流式、轮询
 | `docs/需求与规划/` | 需求规格与 API 规划书、核心接口规划、业务流程图、痛点调研 |
 | `docs/作业文档/` | 10 次作业原始文档（markdown / word） |
 | `docs/原型/` | 出海营销工坊原型 HTML |
-| `docs/验收与归档/` | 开发验收记录、Prompt 调优记录、总结报告 |
-| `docs/提交物截图/` | 各次作业提交截图 |
+| `docs/验收与归档/` | 代码审计记录、开发验收记录、全栈独立开发实训总结报告（Word/PDF）、演示视频与分镜脚本 |
+| `docs/提交物截图/作业1~10/` | 各次作业的提交物截图与说明文档 |
+
+### 关键页面截图
+
+| 页面 | 截图 |
+| --- | --- |
+| 素材中心 + AI 识别标签 | `docs/提交物截图/作业4/作业4-提交物3-真实模型渲染AI彩色标签.png` |
+| 文案工坊（流式输出中） | `docs/提交物截图/作业6/作业6-提交物2-流式打字机输出中.png` |
+| 场景主图 + 英文提示词 | `docs/提交物截图/作业7/作业7-提交物1-2-场景主图与英文提示词.png` |
+| ZIP 营销包结构 | `docs/提交物截图/作业8/作业8-提交物2-ZIP营销包解压结构.png` |
+| 运营看板 | `docs/提交物截图/作业8/作业8-提交物3-数据看板真实数据.png` |
+| Docker 三容器运行 | `docs/提交物截图/作业9/作业9-提交物1-2-docker-ps容器状态.png` |
+
 
 ---
 
