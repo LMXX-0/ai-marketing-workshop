@@ -19,7 +19,7 @@ async function main() {
   }
 
   const docs = []
-  for (let day = 6; day >= 0; day--) {
+  for (let day = 6; day >= 1; day--) {
     for (let i = 0; i < 8; i++) {
       const purpose = purposes[i % purposes.length]
       const createdAt = new Date(Date.now() - day * 24 * 3600 * 1000 + i * 3600 * 1000)

@@ -24,7 +24,8 @@ export async function exportPack(product) {
   }
 
   const rootName = safeName(product.name) + '-营销包'
-  const folder = new JSZip().folder(rootName)
+  const zip = new JSZip()
+  const folder = zip.folder(rootName)
 
   // 图片同源下载为 Blob 后放进 images/（后端 CORS 在 /uploads 之前已开启）
   await Promise.all(
@@ -67,8 +68,8 @@ export async function exportPack(product) {
     ].join('\n')
   )
 
-  // 从子文件夹生成，压缩包内不会多一层空目录
-  const blob = await folder.generateAsync({ type: 'blob', compression: 'DEFLATE' })
+  // 从 zip 根生成，压缩包内保留「商品名-营销包/」这一层，与约定的目录结构一致
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' })
   saveAs(blob, rootName + '.zip')
 
   return { images: images.length, copies: copies.length }
